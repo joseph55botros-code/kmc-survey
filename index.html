@@ -342,14 +342,17 @@ function stepD(){
 /* ========== STEP E: الجراحة التجميلية والجلدية ========== */
 function stepE(){
   var d=document.createDocumentFragment();
-
-  var gateCard=el("div","section-gate");
-  gateCard.innerHTML='<h2>عيادة الجراحة التجميلية والجلدية 🏥</h2>';
-  gateCard.appendChild(single("اختاري نوع العيادة",true,["جلدية","جراحة تجميلية"],"clinicType"));
-  d.appendChild(gateCard);
-
   var cosSection=el("div","card");
   cosSection.id="cosSection";
+  if(A.clinicType==="لم أجرب بعد")cosSection.classList.add("hide");
+  var gateCard=el("div","section-gate");
+  gateCard.innerHTML='<h2>عيادة الجراحة التجميلية والجلدية 🏥</h2>';
+  gateCard.appendChild(single("اختاري نوع العيادة",true,["جلدية","جراحة تجميلية","لم أجرب بعد"],"clinicType",function(v){
+    var skip=v==="لم أجرب بعد";
+    cosSection.classList.toggle("hide",skip);
+    if(skip)["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing","cosProcedureNote"].forEach(function(k){A[k]="";});
+  }));
+  d.appendChild(gateCard);
   cosSection.appendChild(scale5q("كيف كانت تجربتكِ حسب الإجراء المطلوب؟",false,"clinicExperience"));
   cosSection.appendChild(scale5q("كيف كانت معاملة الطبيب المعالج؟",false,"doctorCare"));
   cosSection.appendChild(scale5q("نتيجة الإجراء الذي أجريتِه",false,"cosResult"));
@@ -550,7 +553,7 @@ function submit(){
   var rec=JSON.parse(JSON.stringify(A));
   /* تنظيف إجابات الأقسام غير المعنية */
   if(rec.hasLaser!=="نعم")["laserApptContact","laserApptOnTime","laserBedClean","laserDeviceClean","laserExpertise","laserCare","laserResult","laserComfort"].forEach(function(k){rec[k]="";});
-  if(!rec.clinicType)["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing","cosProcedureNote"].forEach(function(k){rec[k]="";});
+  if(!rec.clinicType||rec.clinicType==="لم أجرب بعد")["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing","cosProcedureNote"].forEach(function(k){rec[k]="";});
   if(rec.problem!=="نعم")rec.problemTxt="";
   rec.ts=new Date().toISOString();
   rec.id="S"+Date.now();
@@ -571,7 +574,7 @@ function submit(){
 var ADMIN_PASS="2222";
 try{var _sp=localStorage.getItem("kmc_admin_pass");if(_sp)ADMIN_PASS=_sp;}catch(e){}
 var adminOpen=false;
-
+var ADMIN_DASHBOARD_URL="https://script.google.com/macros/s/AKfycbzQKMX9UVQUSWefkd_k2xBlwLzIYqqzRLKlnq4t_dclDacHxgSKLTjA3T-MzrDr3NcV/exec";
 (function(){
   var tapCount=0,tapTimer=null;
   document.getElementById("adminBtn").addEventListener("click",function(){
@@ -596,7 +599,20 @@ function renderAdmin(){
   document.getElementById("prog").style.width="100%";
   document.getElementById("stepName").textContent="لوحة الإدارة";
   document.getElementById("stepCount").textContent="";
-
+  var liveCard=el("div","card");
+  liveCard.appendChild(el("h2","","الردود المحدثة من جدول KMC"));
+  liveCard.appendChild(el("p","sub","لرؤية الردود الواردة من جميع الأجهزة، افتح لوحة الإدارة الخاصة. الملخص في التبويبات أدناه محفوظ محلياً على هذا الجهاز."));
+  var liveLink=el("a","btn","فتح لوحة الردود المباشرة");
+  liveLink.href=ADMIN_DASHBOARD_URL;
+  liveLink.target="_blank";
+  liveLink.rel="noopener noreferrer";
+  liveLink.style.display="block";
+  liveLink.style.width="100%";
+  liveLink.style.boxSizing="border-box";
+  liveLink.style.textAlign="center";
+  liveLink.style.textDecoration="none";
+  liveCard.appendChild(liveLink);
+  main.appendChild(liveCard);
   var tabRow=el("div","tabs");
   TABS.forEach(function(t,i){
     var b=el("button","tab",t); if(i===ATAB)b.classList.add("on");
@@ -646,7 +662,7 @@ function overallScore(rec){
     ["laserApptOnTime","laserBedClean","laserDeviceClean","laserExpertise","laserCare","laserResult","laserComfort"]
     .forEach(function(k){if(rec[k])v.push(rec[k]);});
   }
-  if(rec.clinicType||rec.hasCosmeticSurgery==="نعم"){
+  if((rec.clinicType&&rec.clinicType!=="لم أجرب بعد")||rec.hasCosmeticSurgery==="نعم"){
     ["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing"]
     .forEach(function(k){if(rec[k])v.push(rec[k]);});
   }
@@ -781,7 +797,7 @@ function tabLaser(data){
 
 function tabCos(data){
   var d=el("div","");
-  var cdata=data.filter(function(r){return r.clinicType||r.hasCosmeticSurgery==="نعم";});
+  var cdata=data.filter(function(r){return (r.clinicType&&r.clinicType!=="لم أجرب بعد")||r.hasCosmeticSurgery==="نعم";});
   var c=el("div","card");
   c.innerHTML='<h2>عيادة الجراحة التجميلية والجلدية</h2><p class="sub">إجمالي الحالات: '+cdata.length+'</p>';
   if(!cdata.length){c.innerHTML+='<p>لا توجد بيانات بعد.</p>'; d.appendChild(c); return d;}
