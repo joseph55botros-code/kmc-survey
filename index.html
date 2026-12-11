@@ -156,7 +156,6 @@ var A={
   booking:"",apptSatisfied:"",apptHonored:"",
   hasLaser:"",laserApptContact:"",laserApptOnTime:"",laserBedClean:"",
   laserDeviceClean:"",laserExpertise:"",laserCare:"",laserResult:"",laserComfort:"",
-  clinicType:"",clinicExperience:"",doctorCare:"",
   hasCosmeticSurgery:"",cosResult:"",cosClinicAtmo:"",cosDisinfection:"",cosNursing:"",cosProcedureNote:"",
   nps:null,again:"",liked:[],improve:[],wanted:[],
   problem:"",problemTxt:"",note:"",name:"",phone:"",contactOk:""
@@ -168,7 +167,7 @@ var STEPS=[
   {name:"تقييم الاستقبال",           build:stepB},
   {name:"الحجز والمواعيد",           build:stepC},
   {name:"قسم الليزر",                build:stepD},
-  {name:"عيادة الجراحة التجميلية والجلدية", build:stepE},
+  {name:"عيادة الجراحة التجميلية",   build:stepE},
   {name:"رضاكِ العام واقتراحاتك",     build:stepF}
 ];
 
@@ -339,22 +338,23 @@ function stepD(){
   return d;
 }
 
-/* ========== STEP E: الجراحة التجميلية والجلدية ========== */
+/* ========== STEP E: الجراحة التجميلية ========== */
 function stepE(){
   var d=document.createDocumentFragment();
+
+  var gateCard=el("div","section-gate");
+  gateCard.innerHTML='<h2>عيادة الجراحة التجميلية 🏥</h2>';
+
   var cosSection=el("div","card");
   cosSection.id="cosSection";
-  if(A.clinicType==="لم أجرب بعد")cosSection.classList.add("hide");
-  var gateCard=el("div","section-gate");
-  gateCard.innerHTML='<h2>عيادة الجراحة التجميلية والجلدية 🏥</h2>';
-  gateCard.appendChild(single("اختاري نوع العيادة",true,["جلدية","جراحة تجميلية","لم أجرب بعد"],"clinicType",function(v){
-    var skip=v==="لم أجرب بعد";
-    cosSection.classList.toggle("hide",skip);
-    if(skip)["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing","cosProcedureNote"].forEach(function(k){A[k]="";});
-  }));
+  if(A.hasCosmeticSurgery==="لا")cosSection.classList.add("hide");
+
+  var gateQ=single("هل أجريتِ إجراءً في عيادة الجراحة التجميلية؟",true,["نعم","لا"],"hasCosmeticSurgery",function(v){
+    cosSection.classList.toggle("hide",v==="لا");
+  });
+  gateCard.appendChild(gateQ);
   d.appendChild(gateCard);
-  cosSection.appendChild(scale5q("كيف كانت تجربتكِ حسب الإجراء المطلوب؟",false,"clinicExperience"));
-  cosSection.appendChild(scale5q("كيف كانت معاملة الطبيب المعالج؟",false,"doctorCare"));
+
   cosSection.appendChild(scale5q("نتيجة الإجراء الذي أجريتِه",false,"cosResult"));
   cosSection.appendChild(scale5q("أجواء العيادة (الراحة والاطمئنان)",false,"cosClinicAtmo"));
   cosSection.appendChild(scale5q("مستوى التعقيم والتعامل مع المعدات",false,"cosDisinfection"));
@@ -441,7 +441,7 @@ function valid(){
     1:[["recPhone","يرجى تقييم الرد على الهاتف"],["recWelcome","يرجى تقييم الترحيب"],["recApptPrecision","يرجى تقييم دقة الموعد"],["recClean","يرجى تقييم نظافة الاستقبال"]],
     2:[["booking","يرجى تحديد طريقة الحجز"],["apptSatisfied","يرجى تقييم عملية الحجز"],["apptHonored","يرجى الإجابة عن الالتزام بالموعد"]],
     3:[["hasLaser","يرجى الإجابة على سؤال جلسة الليزر"]],
-    4:[["clinicType","يرجى اختيار نوع العيادة"]],
+    4:[["hasCosmeticSurgery","يرجى الإجابة على سؤال عيادة الجراحة التجميلية"]],
     5:[["nps","يرجى تحديد احتمال التوصية"],["again","يرجى الإجابة على سؤال العودة"]]
   }[STEP]||[];
   for(var i=0;i<rules.length;i++){
@@ -553,14 +553,14 @@ function submit(){
   var rec=JSON.parse(JSON.stringify(A));
   /* تنظيف إجابات الأقسام غير المعنية */
   if(rec.hasLaser!=="نعم")["laserApptContact","laserApptOnTime","laserBedClean","laserDeviceClean","laserExpertise","laserCare","laserResult","laserComfort"].forEach(function(k){rec[k]="";});
-  if(!rec.clinicType||rec.clinicType==="لم أجرب بعد")["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing","cosProcedureNote"].forEach(function(k){rec[k]="";});
+  if(rec.hasCosmeticSurgery!=="نعم")["cosResult","cosClinicAtmo","cosDisinfection","cosNursing","cosProcedureNote"].forEach(function(k){rec[k]="";});
   if(rec.problem!=="نعم")rec.problemTxt="";
   rec.ts=new Date().toISOString();
   rec.id="S"+Date.now();
   var arr=loadStore(); arr.push(rec); saveStore(arr);
   if(CFG.API){
     /* text/plain + no-cors ضروري حتى يقبل Google Apps Script الطلب */
-    fetch(CFG.API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"add",rec:rec})})
+    fetch(CFG.API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(rec)})
     .catch(function(){});
   }
   try{sessionStorage.removeItem(DRAFT_KEY);}catch(e){}
@@ -570,11 +570,56 @@ function submit(){
   resetTimer=setTimeout(newSurvey,60000);
 }
 
+/* ========== Remote data (Google Sheet) ========== */
+var REMOTE=null, REMOTE_STATE="idle", REMOTE_MSG="", REMOTE_TIME=null;
+var ARR_KEYS=["services","liked","improve","wanted"];
+var TXT_KEYS=["id","ts","phone","name","note","problemTxt","cosProcedureNote"];
+function normRec(r){
+  var o={};
+  Object.keys(r).forEach(function(k){
+    var v=r[k];
+    if(ARR_KEYS.indexOf(k)>=0){
+      o[k]=Array.isArray(v)?v:String(v==null?"":v).split("|").map(function(x){return x.trim();}).filter(Boolean);
+    }else if(TXT_KEYS.indexOf(k)>=0){
+      o[k]=v==null?"":String(v);
+    }else if(v===""||v==null){
+      o[k]=(k==="nps")?null:"";
+    }else if(typeof v==="string"&&/^\d+(\.\d+)?$/.test(v.trim())){
+      o[k]=Number(v);
+    }else{
+      o[k]=v;
+    }
+  });
+  return o;
+}
+function refreshRemote(){
+  if(!CFG.API){REMOTE_STATE="error";REMOTE_MSG="لم يتم ضبط رابط الـ API";if(adminOpen)renderAdmin();return;}
+  REMOTE_STATE="loading"; if(adminOpen)renderAdmin();
+  fetch(CFG.API+"?action=list&key="+encodeURIComponent(ADMIN_PASS))
+  .then(function(r){return r.json();})
+  .then(function(j){
+    if(!j||!j.ok)throw new Error((j&&j.error)||"استجابة غير صالحة");
+    REMOTE=j.rows.map(normRec); REMOTE_STATE="ok"; REMOTE_TIME=new Date();
+    if(adminOpen)renderAdmin();
+  })
+  .catch(function(e){
+    REMOTE_STATE="error"; REMOTE_MSG=String(e&&e.message||e);
+    if(adminOpen)renderAdmin();
+  });
+}
+/* البيانات المعروضة: الجدول هو المصدر، مع إضافة أي ردود محلية لم تصل بعد */
+function getAdminData(){
+  var local=loadStore();
+  if(!REMOTE)return local;
+  var ids={}; REMOTE.forEach(function(r){ids[r.id]=1;});
+  return REMOTE.concat(local.filter(function(r){return !ids[r.id];}));
+}
+
 /* ========== Admin ========== */
 var ADMIN_PASS="2222";
 try{var _sp=localStorage.getItem("kmc_admin_pass");if(_sp)ADMIN_PASS=_sp;}catch(e){}
 var adminOpen=false;
-var ADMIN_DASHBOARD_URL="https://script.google.com/macros/s/AKfycbzQKMX9UVQUSWefkd_k2xBlwLzIYqqzRLKlnq4t_dclDacHxgSKLTjA3T-MzrDr3NcV/exec";
+
 (function(){
   var tapCount=0,tapTimer=null;
   document.getElementById("adminBtn").addEventListener("click",function(){
@@ -585,12 +630,12 @@ var ADMIN_DASHBOARD_URL="https://script.google.com/macros/s/AKfycbzQKMX9UVQUSWef
     if(tapCount>=5){
       tapCount=0;
       var p=prompt("كلمة مرور الإدارة:");
-      if(p===ADMIN_PASS){adminOpen=true;renderAdmin();}
+      if(p===ADMIN_PASS){adminOpen=true;renderAdmin();refreshRemote();}
     }
   });
 })();
 
-var TABS=["نظرة عامة","الاستقبال والحجز","قسم الليزر","الجراحة التجميلية والجلدية","الملاحظات","السجل","الإعدادات"];
+var TABS=["نظرة عامة","الاستقبال والحجز","قسم الليزر","الجراحة التجميلية","الملاحظات","السجل","الإعدادات"];
 var ATAB=0;
 
 function renderAdmin(){
@@ -599,20 +644,7 @@ function renderAdmin(){
   document.getElementById("prog").style.width="100%";
   document.getElementById("stepName").textContent="لوحة الإدارة";
   document.getElementById("stepCount").textContent="";
-  var liveCard=el("div","card");
-  liveCard.appendChild(el("h2","","الردود المحدثة من جدول KMC"));
-  liveCard.appendChild(el("p","sub","لرؤية الردود الواردة من جميع الأجهزة، افتح لوحة الإدارة الخاصة. الملخص في التبويبات أدناه محفوظ محلياً على هذا الجهاز."));
-  var liveLink=el("a","btn","فتح لوحة الردود المباشرة");
-  liveLink.href=ADMIN_DASHBOARD_URL;
-  liveLink.target="_blank";
-  liveLink.rel="noopener noreferrer";
-  liveLink.style.display="block";
-  liveLink.style.width="100%";
-  liveLink.style.boxSizing="border-box";
-  liveLink.style.textAlign="center";
-  liveLink.style.textDecoration="none";
-  liveCard.appendChild(liveLink);
-  main.appendChild(liveCard);
+
   var tabRow=el("div","tabs");
   TABS.forEach(function(t,i){
     var b=el("button","tab",t); if(i===ATAB)b.classList.add("on");
@@ -621,7 +653,17 @@ function renderAdmin(){
   });
   main.appendChild(tabRow);
 
-  var data=loadStore();
+  var st=el("div","sub");
+  st.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:13px";
+  var stTxt=el("span","", "");
+  if(REMOTE_STATE==="loading")stTxt.textContent="⏳ جارٍ تحميل الردود من Google Sheet…";
+  else if(REMOTE_STATE==="ok")stTxt.textContent="✅ متصل بالجدول — "+(REMOTE?REMOTE.length:0)+" رد — آخر تحديث "+REMOTE_TIME.toLocaleTimeString("ar");
+  else if(REMOTE_STATE==="error")stTxt.textContent="⚠️ تعذّر الاتصال بالجدول ("+REMOTE_MSG+") — تُعرض ردود هذا الجهاز فقط";
+  var rb=el("button","btn sm ghost","↻ تحديث"); rb.type="button"; rb.onclick=refreshRemote;
+  st.appendChild(stTxt); st.appendChild(rb);
+  main.appendChild(st);
+
+  var data=getAdminData();
   var cont=el("div","");
   if(ATAB===0)cont.appendChild(tabOverview(data));
   else if(ATAB===1)cont.appendChild(tabReception(data));
@@ -662,8 +704,8 @@ function overallScore(rec){
     ["laserApptOnTime","laserBedClean","laserDeviceClean","laserExpertise","laserCare","laserResult","laserComfort"]
     .forEach(function(k){if(rec[k])v.push(rec[k]);});
   }
-  if((rec.clinicType&&rec.clinicType!=="لم أجرب بعد")||rec.hasCosmeticSurgery==="نعم"){
-    ["clinicExperience","doctorCare","cosResult","cosClinicAtmo","cosDisinfection","cosNursing"]
+  if(rec.hasCosmeticSurgery==="نعم"){
+    ["cosResult","cosClinicAtmo","cosDisinfection","cosNursing"]
     .forEach(function(k){if(rec[k])v.push(rec[k]);});
   }
   return avg(v);
@@ -797,13 +839,11 @@ function tabLaser(data){
 
 function tabCos(data){
   var d=el("div","");
-  var cdata=data.filter(function(r){return (r.clinicType&&r.clinicType!=="لم أجرب بعد")||r.hasCosmeticSurgery==="نعم";});
+  var cdata=data.filter(function(r){return r.hasCosmeticSurgery==="نعم";});
   var c=el("div","card");
-  c.innerHTML='<h2>عيادة الجراحة التجميلية والجلدية</h2><p class="sub">إجمالي الحالات: '+cdata.length+'</p>';
+  c.innerHTML='<h2>عيادة الجراحة التجميلية</h2><p class="sub">إجمالي الحالات: '+cdata.length+'</p>';
   if(!cdata.length){c.innerHTML+='<p>لا توجد بيانات بعد.</p>'; d.appendChild(c); return d;}
   var fields=[
-    ["clinicExperience","التجربة حسب الإجراء المطلوب"],
-    ["doctorCare","معاملة الطبيب المعالج"],
     ["cosResult","نتيجة الإجراء"],
     ["cosClinicAtmo","أجواء العيادة"],
     ["cosDisinfection","مستوى التعقيم"],
@@ -914,10 +954,10 @@ function tabLog(data){
   csvBtn.onclick=function(){exportCSV(data);};
   var jsonBtn=el("button","btn sm ghost","تصدير JSON"); jsonBtn.type="button";
   jsonBtn.onclick=function(){exportJSON(data);};
-  var clearBtn=el("button","btn sm ghost","مسح البيانات"); clearBtn.type="button";
+  var clearBtn=el("button","btn sm ghost","مسح نسخة هذا الجهاز"); clearBtn.type="button";
   clearBtn.style.borderColor="var(--bad)"; clearBtn.style.color="var(--bad)";
   clearBtn.onclick=function(){
-    if(confirm("هل أنت متأكد؟ سيتم مسح جميع البيانات نهائياً!\nيُنصح بتصدير نسخة CSV قبل المسح.")){
+    if(confirm("سيتم مسح النسخة المحفوظة على هذا الجهاز فقط.\nبيانات Google Sheet لن تتأثر.")){
       localStorage.removeItem(STORE_KEY);
       renderAdmin();
     }
@@ -1001,7 +1041,7 @@ function exportJSON(data){
 }
 
 /* load saved config */
-try{var sc=JSON.parse(localStorage.getItem("kmc_cfg")||"{}");if(!CFG.API&&sc.API)CFG.API=sc.API;}catch(e){}
+try{var sc=JSON.parse(localStorage.getItem("kmc_cfg")||"{}");if(sc.API)CFG.API=sc.API;}catch(e){}
 
 /* init */
 loadDraft();
